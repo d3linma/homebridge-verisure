@@ -56,6 +56,7 @@ export class VerisurePlatform implements DynamicPlatformPlugin {
       cookies: (VERISURE_COOKIES && VERISURE_COOKIES.split(';')) || config.cookies,
       installations: config.installations ?? [],
       pollInterval: config.pollInterval ?? 60,
+      accountPermission: config.accountPermission ?? 'full',
       showAutoLockSwitch: config.showAutoLockSwitch ?? true,
       showAudioSwitch: config.showAudioSwitch ?? true,
       audioOffValue: config.audioOffValue ?? 'LOW',

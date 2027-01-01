@@ -30,6 +30,10 @@ class TestPlatformAccessory<T> {
     return this.hapAccessory.addService(...args);
   }
 
+  removeService(...args: Parameters<typeof this.hapAccessory.removeService>) {
+    return this.hapAccessory.removeService(...args);
+  }
+
   getService(...args: Parameters<typeof this.hapAccessory.getService>) {
     return this.hapAccessory.getService(...args);
   }

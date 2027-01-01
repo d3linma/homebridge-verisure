@@ -75,6 +75,7 @@ your array (list) of enabled platform plugins. Example config:
 * `doorCode` Optional string containing your door lock code.
 * `installations` Optional array for filtering installations based on Verisure alias. Defaults to `[]`
 * `pollInterval` Optional integer containing poll interval in seconds. Defaults to `60`.
+* `accountPermission` Optional string, `full` or `limited`. Set to `limited` if the Verisure account isn't allowed to manage door lock settings. Locks still work, but the auto-lock and audio switches are removed. Defaults to `full`.
 * `showAutoLockSwitch` Optional boolean for exposing door lock auto lock switch. Defaults to `true`.
 * `showAudioSwitch` Optional boolean for exposing door audio volume switch. Defaults to `true`.
 * `audioOffValue` Optional string for door audio volume, `SILENCE` or `LOW`. Defaults to `SILENCE`.
