@@ -1,10 +1,12 @@
-# homebridge-verisure
+# @d3linma/homebridge-verisure
 
-[![Verified by Homebridge](https://badgen.net/badge/homebridge/verified/purple)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
+This is a modified version of [homebridge-verisure](https://github.com/ptz0n/homebridge-verisure)
+by Erik Eng, used under the [MIT license](LICENSE). See the [changelog](CHANGELOG.md)
+for what differs. It has its own package name so that updates to the original don't
+replace it.
 
-[![Synk badge](https://snyk.io/test/github/ptz0n/homebridge-verisure/badge.svg)](https://snyk.io/)
-
-[![GitHub Actions badge](https://github.com/ptz0n/homebridge-verisure/workflows/Test/badge.svg)](https://github.com/ptz0n/homebridge-verisure/actions?query=workflow%3ATest)
+This is an unofficial plugin. It is not affiliated with, or endorsed by, Verisure, the
+Homebridge project or the author of the original plugin.
 
 This is a plugin for [Homebridge](https://homebridge.io). It's
 an implementation for your Verisure installation and exposes the following devices:
@@ -36,9 +38,18 @@ Please protect you installation from unauthorised access:
 
 ## Installation
 
+This version is not published to npm. Build a package from this repository and install it:
+
 ```bash
-npm install -g homebridge-verisure
+npm install
+npm run build
+npm pack
+npm install -g ./d3linma-homebridge-verisure-*.tgz
 ```
+
+If the original `homebridge-verisure` is installed, uninstall it before you restart
+Homebridge. Both use the platform name `verisure`, and Homebridge can only hand
+existing accessories over to this plugin when it's the only one with that name.
 
 Now you can update your configuration file to enable the plugin, see sample
 snippet below.

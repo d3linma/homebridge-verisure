@@ -1,3 +1,11 @@
+## 3.1.0 (Jan 1, 2027)
+
+First version of this fork, based on `homebridge-verisure` 3.0.0.
+
+* Rename the package to `@d3linma/homebridge-verisure`. Existing config and accessories are kept.
+* Add the `accountPermission` setting (`full` or `limited`). With `limited`, the door lock's auto-lock and audio switches are removed, since Verisure answers 403 for lock settings on such accounts.
+* Remove cached auto-lock and audio switches when they're disabled in config.
+
 ## 3.0.0 (Sep 26, 2026)
 
 ### Breaking

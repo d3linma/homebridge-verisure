@@ -11,7 +11,7 @@ import { SmartPlug } from './accessories/smartPlug';
 import { CLIMATE_DEVICE_NAMES } from './deviceNames';
 import { i18n } from './i18n';
 import { OverviewPoller } from './overviewPoller';
-import { PLATFORM_NAME, PLUGIN_NAME } from './settings';
+import { ACCESSORY_UUID_PREFIX, PLATFORM_NAME, PLUGIN_NAME } from './settings';
 import type { AccessoryType, Climate, Overview, SmartPlugDevice, VerisurePlatformConfig } from './types';
 import { isUnauthorized } from './types';
 
@@ -171,7 +171,7 @@ export class VerisurePlatform implements DynamicPlatformPlugin {
     const newAccessories: PlatformAccessory<AccessoryContext>[] = [];
 
     for (const device of devices) {
-      const uuid = this.api.hap.uuid.generate(`${PLUGIN_NAME}:${installation.giid}:${device.type}:${device.deviceLabel ?? 'alarm'}`);
+      const uuid = this.api.hap.uuid.generate(`${ACCESSORY_UUID_PREFIX}:${installation.giid}:${device.type}:${device.deviceLabel ?? 'alarm'}`);
       seenUUIDs.add(uuid);
 
       let accessory = this.accessories.get(uuid);
