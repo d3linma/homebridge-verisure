@@ -10,6 +10,10 @@ export interface VerisurePlatformConfig extends PlatformConfig {
   doorcode?: string;
   installations?: string[];
   pollInterval?: number;
+  /** Permission level of the configured Verisure account. A `limited` account
+   * gets a 403 (AUT_00055) from Verisure for door lock settings, so the
+   * auto-lock and audio switches are never exposed for it. */
+  accountPermission?: 'full' | 'limited';
   showAutoLockSwitch?: boolean;
   showAudioSwitch?: boolean;
   audioOffValue?: 'SILENCE' | 'LOW';
