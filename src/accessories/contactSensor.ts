@@ -34,7 +34,7 @@ export class ContactSensor extends VerisureAccessoryHandler {
 
   private async getCurrentSensorState(): Promise<CharacteristicValue> {
     this.logPrefixed('Getting current sensor state.', 'debug');
-    const overview = await this.platform.poller(this.installation).getOverview();
+    const overview = await this.readOverview('doorWindows');
     const doorWindow = this.findDevice(overview);
     if (!doorWindow) {
       throw new this.hap.HapStatusError(this.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);

@@ -96,12 +96,10 @@ export class Alarm extends VerisureAccessoryHandler {
 
   private async getCurrentAlarmState(): Promise<CharacteristicValue> {
     this.logPrefixed('Getting current alarm state.', 'debug');
-    const overview = await this.platform.poller(this.installation).getOverview();
+    const overview = await this.readOverview('armState');
     if (!overview.armState) {
-      this.logPrefixed(`No armState in overview; last known state: ${this.lastKnownState}`, 'debug');
-      if (this.lastKnownState !== undefined) {
-        return this.lastKnownState;
-      }
+      // OverviewPoller already holds on to the last known state for as long as
+      // it may be shown. Never present an older alarm state as current.
       throw new this.hap.HapStatusError(this.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
     }
     try {
@@ -124,12 +122,15 @@ export class Alarm extends VerisureAccessoryHandler {
     }[targetArmState]();
 
     const { transactionId } = await this.installation.client<{ transactionId: string }>(operation);
-    await this.resolveChangeResult(pollArmStateOperation(transactionId, targetArmState));
+    const result = await this.resolveChangeResult(pollArmStateOperation(transactionId, targetArmState));
 
     this.lastKnownState = value as number;
     // A stale cached overview from just before this change must not answer
-    // the read HomeKit does right after to confirm it (see OverviewPoller#invalidate).
-    this.platform.poller(this.installation).invalidate();
+    // the read HomeKit does right after to confirm it (see OverviewPoller#applyChange).
+    this.platform.poller(this.installation).applyChange(
+      'armState',
+      result === 'OK' ? (armState) => ({ ...armState, statusType: targetArmState }) : undefined
+    );
     setImmediate(() => {
       this.service.updateCharacteristic(this.hap.Characteristic.SecuritySystemCurrentState, value);
     });

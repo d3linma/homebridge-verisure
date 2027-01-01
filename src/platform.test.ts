@@ -176,9 +176,31 @@ describe('VerisurePlatform', () => {
     expect(api.registerPlatformAccessories).toHaveBeenCalledTimes(1);
 
     overview.smartplugs = [];
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 10000); // Past the cache TTL.
     await platform.discoverDevices();
+    clock.mockRestore();
 
     expect(api.unregisterPlatformAccessories).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an accessory whose device type could not be fetched', async () => {
+    const graphqlError = Object.assign(new Error('boom'), { name: 'GraphqlException', errors: [] });
+    const client = jest.fn().mockImplementation(async ({ operationName }) => {
+      if (['Overview', 'SmartPlug'].includes(operationName)) {
+        throw graphqlError;
+      }
+      return { installation: {} };
+    });
+    const platform = makePlatformWithVerisure({}, {
+      getInstallations: jest.fn().mockResolvedValue([{ ...installationFixture, client }]),
+    });
+    const cached = new (api.platformAccessory as unknown as new (n: string, u: string) => { UUID: string; context: unknown })('SmartPlug - Kitchen', hap.uuid.generate('p1'));
+    cached.context = { deviceType: 'smartPlug', deviceLabel: 'p1', installationGiid: 'abc123' };
+    platform.configureAccessory(cached as never);
+
+    await platform.discoverDevices();
+
+    expect(api.unregisterPlatformAccessories).not.toHaveBeenCalled();
   });
 
   it('restores a cached accessory instead of creating a duplicate', async () => {

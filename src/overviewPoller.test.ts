@@ -134,4 +134,92 @@ describe('OverviewPoller', () => {
     expect(healthy).toHaveBeenCalled();
     poller.stop();
   });
+
+  describe('answering HomeKit', () => {
+    const graphqlError = () => Object.assign(new Error('boom'), { name: 'GraphqlException', errors: [] });
+    const disarmed = { installation: { armState: { statusType: 'DISARMED' }, doorlocks: [] } };
+    const armed = { installation: { armState: { statusType: 'ARMED_AWAY' }, doorlocks: [] } };
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    it('returns the last known state without waiting, and refreshes in the background', async () => {
+      const client = jest.fn().mockResolvedValueOnce(disarmed);
+      const poller = new OverviewPoller(makeInstallation(client), makeLogger(), 60000);
+      const subscriber = jest.fn();
+      await poller.getOverview();
+      poller.subscribe(subscriber);
+
+      jest.advanceTimersByTime(10000);
+      client.mockImplementationOnce(() => new Promise((resolve) => { setTimeout(() => resolve(armed), 7000); }));
+      expect((await poller.readOverview('armState')).armState?.statusType).toBe('DISARMED');
+
+      await jest.advanceTimersByTimeAsync(7000);
+      expect(subscriber).toHaveBeenCalledWith(expect.objectContaining({ armState: { statusType: 'ARMED_AWAY' } }));
+    });
+
+    it('stops showing the last known state once it is too old', async () => {
+      const client = jest.fn().mockResolvedValueOnce(disarmed).mockRejectedValue(new Error('down'));
+      const poller = new OverviewPoller(makeInstallation(client), makeLogger(), 60000, 10 * 60 * 1000);
+      await poller.getOverview();
+
+      jest.advanceTimersByTime(9 * 60 * 1000);
+      expect((await poller.readOverview('armState')).armState?.statusType).toBe('DISARMED');
+      await jest.advanceTimersByTimeAsync(60 * 1000);
+      await expect(poller.readOverview('armState')).rejects.toThrow('down');
+    });
+
+    it('keeps the last known state of a device type that fails on its own, then returns to one query', async () => {
+      const client = jest.fn().mockResolvedValueOnce(disarmed);
+      const poller = new OverviewPoller(makeInstallation(client), makeLogger(), 60000);
+      await poller.getOverview();
+
+      client.mockImplementation(async ({ operationName }) => {
+        if (['Overview', 'ArmState'].includes(operationName)) {
+          throw graphqlError();
+        }
+        return { installation: {} };
+      });
+      jest.advanceTimersByTime(10000);
+      expect((await poller.getOverview()).armState?.statusType).toBe('DISARMED');
+      expect(client).toHaveBeenCalledTimes(1 + 6);
+
+      client.mockReset().mockResolvedValue(armed);
+      jest.advanceTimersByTime(5 * 60 * 1000);
+      expect((await poller.getOverview()).armState?.statusType).toBe('ARMED_AWAY');
+      expect(client).toHaveBeenCalledTimes(1);
+    });
+
+    it('pauses when rate limited, both for the combined and the separate queries', async () => {
+      const rateLimited = Object.assign(graphqlError(), { isRateLimited: true });
+      const client = jest.fn().mockRejectedValue(rateLimited);
+      const poller = new OverviewPoller(makeInstallation(client), makeLogger(), 60000);
+      await expect(poller.getOverview()).rejects.toBe(rateLimited);
+      await expect(poller.getOverview()).rejects.toThrow('Paused');
+      expect(client).toHaveBeenCalledTimes(1);
+
+      client.mockReset().mockRejectedValueOnce(graphqlError()).mockRejectedValue(rateLimited);
+      jest.advanceTimersByTime(15 * 60 * 1000);
+      await expect(poller.getOverview()).rejects.toBe(rateLimited);
+      await expect(poller.getOverview()).rejects.toThrow('Paused');
+      expect(client).toHaveBeenCalledTimes(6);
+    });
+
+    it('shows a confirmed change right away, and ignores an older answer still on its way', async () => {
+      const client = jest.fn().mockResolvedValueOnce(disarmed);
+      const poller = new OverviewPoller(makeInstallation(client), makeLogger(), 60000);
+      await poller.getOverview();
+
+      jest.advanceTimersByTime(10000);
+      client.mockImplementation(() => new Promise((resolve) => { setTimeout(() => resolve(disarmed), 1000); }));
+      const outdated = poller.getOverview();
+      poller.applyChange('armState', (armState) => ({ ...armState, statusType: 'ARMED_AWAY' }));
+      await jest.advanceTimersByTimeAsync(1000);
+      await outdated;
+
+      client.mockImplementation(() => new Promise(() => { /* Never answers. */ }));
+      expect((await poller.readOverview('armState')).armState?.statusType).toBe('ARMED_AWAY');
+    });
+  });
 });

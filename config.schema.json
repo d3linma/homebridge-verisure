@@ -44,6 +44,14 @@
         },
         "required": false
       },
+      "maxStaleMinutes": {
+        "title": "Show last known state for (minutes)",
+        "description": "How long HomeKit may be shown the last known state when Verisure can't be reached. After that, accessories are shown as not responding.",
+        "type": "integer",
+        "minimum": 1,
+        "default": 10,
+        "required": false
+      },
       "pollInterval": {
         "title": "Poll interval",
         "type": "integer",

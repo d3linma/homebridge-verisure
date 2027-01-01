@@ -52,7 +52,7 @@ export class ClimateSensor extends VerisureAccessoryHandler {
 
   private async getCurrentValue(property: 'temperatureValue' | 'humidityValue'): Promise<CharacteristicValue> {
     this.logPrefixed(`Getting current ${property} value.`, 'debug');
-    const overview = await this.platform.poller(this.installation).getOverview();
+    const overview = await this.readOverview('climates');
     const device = this.findDevice(overview);
     const value = device?.[property];
     if (!isNumber(value)) {

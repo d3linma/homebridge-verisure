@@ -87,12 +87,16 @@ export class DoorLock extends VerisureAccessoryHandler {
   }
 
   private findDevice(overview: Overview): DoorLockDevice | undefined {
-    return overview.doorlocks?.find((doorlock) => doorlock.device.deviceLabel === this.serialNumber);
+    return overview.doorlocks?.find((doorlock) => this.isThisDevice(doorlock));
+  }
+
+  private isThisDevice(doorlock: DoorLockDevice): boolean {
+    return doorlock.device.deviceLabel === this.serialNumber;
   }
 
   private async getDoorLock(): Promise<DoorLockDevice> {
     this.logPrefixed('Getting current lock state.', 'debug');
-    const overview = await this.platform.poller(this.installation).getOverview();
+    const overview = await this.readOverview('doorlocks');
     const doorLock = this.findDevice(overview);
     if (!doorLock) {
       throw new this.hap.HapStatusError(this.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
@@ -120,10 +124,12 @@ export class DoorLock extends VerisureAccessoryHandler {
     const targetLockState = this.pendingTargetState;
     const operation = targetLockState === 'LOCKED' ? doorLockOperation : doorUnlockOperation;
 
+    let confirmed = true;
     try {
       const { transactionId } = await this.installation
         .client<{ transactionId: string }>(operation(this.serialNumber as string, this.doorCode));
-      await this.resolveChangeResult(pollLockStateOperation(transactionId, this.serialNumber as string, targetLockState));
+      const result = await this.resolveChangeResult(pollLockStateOperation(transactionId, this.serialNumber as string, targetLockState));
+      confirmed = result === 'OK';
     } catch (error) {
       const alreadyAtTarget = (error as { errors?: Array<{ data?: { errorCode?: string } }> }).errors
         ?.some(({ data }) => data?.errorCode === 'VAL_00819');
@@ -136,8 +142,10 @@ export class DoorLock extends VerisureAccessoryHandler {
     }
 
     // A stale cached overview from just before this change must not answer
-    // the read HomeKit does right after to confirm it (see OverviewPoller#invalidate).
-    this.platform.poller(this.installation).invalidate();
+    // the read HomeKit does right after to confirm it (see OverviewPoller#applyChange).
+    this.platform.poller(this.installation).applyChange('doorlocks', confirmed
+      ? (doorlocks) => doorlocks?.map((lock) => (this.isThisDevice(lock) ? { ...lock, currentLockState: targetLockState } : lock))
+      : undefined);
     setImmediate(() => {
       this.lockService.updateCharacteristic(LockCurrentState, value);
     });
@@ -149,7 +157,7 @@ export class DoorLock extends VerisureAccessoryHandler {
 
   private async getAutoLockState(): Promise<CharacteristicValue> {
     this.logPrefixed('Getting current auto lock config.', 'debug');
-    const { configuration } = await this.getLockConfig();
+    const { configuration } = await this.answerInTime(this.getLockConfig());
     return this.resolveAutoLockState(configuration);
   }
 
@@ -166,7 +174,7 @@ export class DoorLock extends VerisureAccessoryHandler {
 
   private async getAudioState(): Promise<CharacteristicValue> {
     this.logPrefixed('Getting current audio config.', 'debug');
-    const { configuration } = await this.getLockConfig();
+    const { configuration } = await this.answerInTime(this.getLockConfig());
     if (configuration.volume === undefined) {
       // Non-Yale locks (e.g. DanaLock) don't report a volume at all.
       throw new this.hap.HapStatusError(this.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);

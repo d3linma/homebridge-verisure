@@ -1,5 +1,5 @@
 import type { API, DynamicPlatformPlugin, Logger, PlatformAccessory } from 'homebridge';
-import Verisure, { VerisureInstallation } from 'verisure';
+import type { VerisureInstallation } from 'verisure';
 
 import { Alarm } from './accessories/alarm';
 import type { AccessoryContext } from './accessories/base';
@@ -14,6 +14,15 @@ import { OverviewPoller } from './overviewPoller';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings';
 import type { AccessoryType, Climate, Overview, SmartPlugDevice, VerisurePlatformConfig } from './types';
 import { isUnauthorized } from './types';
+import { VerisureClient } from './verisureClient';
+
+const OVERVIEW_FIELDS: Record<AccessoryType, keyof Overview> = {
+  alarm: 'armState',
+  climateSensor: 'climates',
+  contactSensor: 'doorWindows',
+  doorLock: 'doorlocks',
+  smartPlug: 'smartplugs',
+};
 
 interface DiscoveredDevice {
   type: AccessoryType;
@@ -25,7 +34,7 @@ interface DiscoveredDevice {
 export class VerisurePlatform implements DynamicPlatformPlugin {
   public readonly config: VerisurePlatformConfig;
 
-  private readonly verisure: Verisure;
+  private readonly verisure: VerisureClient;
 
   private readonly accessories = new Map<string, PlatformAccessory<AccessoryContext>>();
 
@@ -63,13 +72,14 @@ export class VerisurePlatform implements DynamicPlatformPlugin {
       forceArm: config.forceArm ?? true,
       excludedAccessoryTypes: config.excludedAccessoryTypes ?? [],
       excludedDevices: config.excludedDevices ?? [],
+      maxStaleMinutes: config.maxStaleMinutes ?? 10,
     };
 
     if (VERISURE_TOKEN || config.token) {
       this.log.error('DEPRECATED: Property "token" in config. Please see README to get and configure "cookies".');
     }
 
-    this.verisure = new Verisure(this.config.email, this.config.password, this.config.cookies);
+    this.verisure = new VerisureClient(this.log, this.config.email, this.config.password, this.config.cookies);
 
     this.api.on('didFinishLaunching', () => {
       this.discoverDevices().catch((error) => {
@@ -93,7 +103,12 @@ export class VerisurePlatform implements DynamicPlatformPlugin {
   poller(installation: VerisureInstallation): OverviewPoller {
     let poller = this.pollers.get(installation.giid);
     if (!poller) {
-      poller = new OverviewPoller(installation, this.log, (this.config.pollInterval as number) * 1000);
+      poller = new OverviewPoller(
+        installation,
+        this.log,
+        (this.config.pollInterval as number) * 1000,
+        (this.config.maxStaleMinutes as number) * 60 * 1000
+      );
       this.pollers.set(installation.giid, poller);
     }
     return poller;
@@ -201,6 +216,9 @@ export class VerisurePlatform implements DynamicPlatformPlugin {
 
     const staleAccessories = [...this.accessories.entries()]
       .filter(([uuid, accessory]) => accessory.context.installationGiid === installation.giid && !seenUUIDs.has(uuid))
+      // Only when Verisure actually answered for this device type. Removing an
+      // accessory makes HomeKit forget its room and automations.
+      .filter(([, accessory]) => OVERVIEW_FIELDS[accessory.context.deviceType] in overview)
       .map(([uuid, accessory]) => {
         this.accessories.delete(uuid);
         this.handlers.delete(uuid);
