@@ -47,8 +47,9 @@ npm pack
 npm install -g ./d3linma-homebridge-verisure-*.tgz
 ```
 
-If the original `homebridge-verisure` is installed, uninstall it before you restart
-Homebridge. Both use the platform name `verisure`, and Homebridge can only hand
+If the original `homebridge-verisure` is installed, remove it with
+`npm uninstall -g homebridge-verisure` before you restart Homebridge. Don't use the
+Homebridge UI for that, since it can also remove the plugin's config. Both use the platform name `verisure`, and Homebridge can only hand
 existing accessories over to this plugin when it's the only one with that name.
 
 Now you can update your configuration file to enable the plugin, see sample
