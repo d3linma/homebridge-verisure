@@ -1,6 +1,7 @@
 {
-  "name": "homebridge-verisure",
-  "version": "3.0.0",
+  "name": "@d3linma/homebridge-verisure",
+  "private": true,
+  "version": "3.1.0",
   "description": "Verisure plugin for Homebridge: https://homebridge.io",
   "license": "MIT",
   "keywords": [
@@ -8,7 +9,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git://github.com/ptz0n/homebridge-verisure.git"
+    "url": "git+https://github.com/d3linma/homebridge-verisure.git"
   },
   "funding": {
     "type": "paypal",
@@ -30,7 +31,7 @@
     "start": "npm run build && homebridge -U ./.homebridge -P . -D"
   },
   "bugs": {
-    "url": "http://github.com/ptz0n/homebridge-verisure/issues"
+    "url": "https://github.com/d3linma/homebridge-verisure/issues"
   },
   "engines": {
     "node": "^22 || ^24 || ^26",

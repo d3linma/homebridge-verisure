@@ -1,5 +1,12 @@
 export const PLATFORM_NAME = 'verisure';
-export const PLUGIN_NAME = 'homebridge-verisure';
+
+/** Must match `name` in package.json. */
+export const PLUGIN_NAME = '@d3linma/homebridge-verisure';
+
+/** Part of every accessory's UUID. This is the name of the original package
+ * and must never change: a new UUID is a new accessory to HomeKit, which then
+ * forgets its room, scenes and automations. */
+export const ACCESSORY_UUID_PREFIX = 'homebridge-verisure';
 
 /** How long a cached Verisure overview may be reused for an ad-hoc HomeKit
  * "get" request before we fetch a fresh one. Collapses bursts of near
