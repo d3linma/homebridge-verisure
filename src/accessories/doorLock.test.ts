@@ -28,6 +28,33 @@ describe('DoorLock', () => {
     expect(accessory.getServiceById(hap.Service.Switch, 'audio')).toBeUndefined();
   });
 
+  it('exposes only the lock itself for an account with limited permission', () => {
+    const limited = makePlatform({
+      doorCode: '000000', accountPermission: 'limited', showAutoLockSwitch: true, showAudioSwitch: true,
+    });
+    const accessory = makeAccessory('1234', 'SmartLock');
+    new DoorLock(limited, accessory, makeInstallation(jest.fn()));
+
+    expect(accessory.getService(hap.Service.LockMechanism)).toBeDefined();
+    expect(accessory.getService(hap.Service.Switch)).toBeUndefined();
+  });
+
+  it('removes switches restored from cache once they are no longer wanted', () => {
+    const accessory = makeAccessory('1234', 'SmartLock');
+    new DoorLock(platform, accessory, makeInstallation(jest.fn()));
+    expect(accessory.getServiceById(hap.Service.Switch, 'auto-lock')).toBeDefined();
+
+    const audioOnly = makePlatform({ doorCode: '000000', showAutoLockSwitch: false });
+    new DoorLock(audioOnly, accessory, makeInstallation(jest.fn()));
+    expect(accessory.getServiceById(hap.Service.Switch, 'auto-lock')).toBeUndefined();
+    expect(accessory.getServiceById(hap.Service.Switch, 'audio')).toBeDefined();
+
+    const limited = makePlatform({ doorCode: '000000', accountPermission: 'limited' });
+    new DoorLock(limited, accessory, makeInstallation(jest.fn()));
+    expect(accessory.getService(hap.Service.Switch)).toBeUndefined();
+    expect(accessory.getService(hap.Service.LockMechanism)).toBeDefined();
+  });
+
   it('resolves jammed over locked', () => {
     const installation = makeInstallation(jest.fn());
     const accessory = makeAccessory('1234');

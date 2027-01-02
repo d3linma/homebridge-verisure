@@ -61,20 +61,38 @@ export class DoorLock extends VerisureAccessoryHandler {
       .onGet(() => this.getTargetLockState())
       .onSet((value) => this.setTargetLockState(value));
 
-    if (this.platformConfig.showAutoLockSwitch !== false) {
+    // Both switches are backed by the lock's settings, which Verisure refuses
+    // to share with accounts that have limited permissions.
+    const canManageSettings = this.platformConfig.accountPermission !== 'limited';
+
+    if (canManageSettings && this.platformConfig.showAutoLockSwitch !== false) {
       this.autoLockService = this.accessory.getServiceById(Service.Switch, 'auto-lock')
         ?? this.accessory.addService(Service.Switch, `${accessory.displayName} Auto-lock`, 'auto-lock');
       this.autoLockService.getCharacteristic(Characteristic.On)
         .onGet(() => this.getAutoLockState())
         .onSet((value) => this.setAutoLockState(value));
+    } else {
+      this.removeCachedSwitch('auto-lock');
     }
 
-    if (this.platformConfig.showAudioSwitch !== false) {
+    if (canManageSettings && this.platformConfig.showAudioSwitch !== false) {
       this.audioService = this.accessory.getServiceById(Service.Switch, 'audio')
         ?? this.accessory.addService(Service.Switch, `${accessory.displayName} Audio`, 'audio');
       this.audioService.getCharacteristic(Characteristic.On)
         .onGet(() => this.getAudioState())
         .onSet((value) => this.setAudioState(value));
+    } else {
+      this.removeCachedSwitch('audio');
+    }
+  }
+
+  /** Homebridge restores accessories from its cache with the services they
+   * had last time, so a switch that's since been disabled has to be removed
+   * explicitly or it lingers in HomeKit. */
+  private removeCachedSwitch(subtype: string): void {
+    const service = this.accessory.getServiceById(this.hap.Service.Switch, subtype);
+    if (service) {
+      this.accessory.removeService(service);
     }
   }
 

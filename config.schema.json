@@ -58,6 +58,17 @@
         "default": 60,
         "required": false
       },
+      "accountPermission": {
+        "title": "Account permission",
+        "description": "Permission level of the Verisure account used above. Choose Limited if the account isn't allowed to manage door lock settings: locks can still be locked and unlocked, but the auto-lock and audio switches are removed.",
+        "type": "string",
+        "default": "full",
+        "oneOf": [
+          { "title": "Full", "enum": ["full"] },
+          { "title": "Limited", "enum": ["limited"] }
+        ],
+        "required": false
+      },
       "showAutoLockSwitch": {
         "title": "Show Auto-lock switch",
         "type": "boolean",
