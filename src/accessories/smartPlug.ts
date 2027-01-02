@@ -41,7 +41,7 @@ export class SmartPlug extends VerisureAccessoryHandler {
 
   private async getSwitchState(): Promise<CharacteristicValue> {
     this.logPrefixed('Getting current switch state.', 'debug');
-    const overview = await this.platform.poller(this.installation).getOverview();
+    const overview = await this.readOverview('smartplugs');
     const device = this.findDevice(overview);
     if (!device) {
       throw new this.hap.HapStatusError(this.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
@@ -53,7 +53,8 @@ export class SmartPlug extends VerisureAccessoryHandler {
     this.logPrefixed(`Setting switch state to: ${value}`);
     try {
       await this.installation.client(smartPlugStateOperation(this.serialNumber as string, value as boolean));
-      this.platform.poller(this.installation).invalidate();
+      this.platform.poller(this.installation).applyChange('smartplugs', (smartplugs) => smartplugs
+        ?.map((plug) => (plug.device.deviceLabel === this.serialNumber ? { ...plug, currentState: value ? 'ON' : 'OFF' } : plug)));
     } catch (error) {
       this.logPrefixed(`Error setting switch state: ${(error as Error).message}`, 'debug');
       throw error;

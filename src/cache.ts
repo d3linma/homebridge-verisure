@@ -2,7 +2,7 @@ export interface Memoized<T> {
   (): Promise<T>;
   /** Discards the cached value, so the next call fetches fresh. Call this
    * right after a mutation that would make the cached value stale - see
-   * OverviewPoller#invalidate for why this matters for HomeKit UX. */
+   * OverviewPoller#applyChange for why this matters for HomeKit UX. */
   invalidate(): void;
 }
 

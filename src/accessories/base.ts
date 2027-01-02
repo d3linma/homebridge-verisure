@@ -1,7 +1,7 @@
 import type { Logger, PlatformAccessory, Service } from 'homebridge';
 import type { GraphqlOperation, VerisureInstallation } from 'verisure';
 
-import { CHANGE_RESULT_POLL_INTERVAL_MS, CHANGE_RESULT_TIMEOUT_MS } from '../settings';
+import { CHANGE_RESULT_POLL_INTERVAL_MS, CHANGE_RESULT_TIMEOUT_MS, HOMEKIT_READ_TIMEOUT_MS } from '../settings';
 import type { AccessoryType, Overview, VerisurePlatformConfig } from '../types';
 import type { VerisurePlatform } from '../platform';
 
@@ -51,6 +51,28 @@ export abstract class VerisureAccessoryHandler {
    * value until the next poll tick fires. */
   paint(overview: Overview): void {
     this.onOverview(overview);
+  }
+
+  /** The latest known overview, for answering a HomeKit read. Never keeps
+   * HomeKit waiting long enough for Homebridge to call the plugin slow. */
+  protected async readOverview(field: keyof Overview): Promise<Overview> {
+    return this.answerInTime(this.platform.poller(this.installation).readOverview(field));
+  }
+
+  /** Turns a slow or failed request into "not responding" in HomeKit. */
+  protected async answerInTime<T>(request: Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Verisure is slow to respond')), HOMEKIT_READ_TIMEOUT_MS);
+    });
+    try {
+      return await Promise.race([request, timeout]);
+    } catch (error) {
+      this.logPrefixed(`Could not answer HomeKit: ${(error as Error).message}`, 'debug');
+      throw new this.hap.HapStatusError(this.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   protected logPrefixed(message: string, level: 'info' | 'debug' | 'warn' | 'error' = 'info'): void {

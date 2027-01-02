@@ -26,6 +26,9 @@ export interface VerisurePlatformConfig extends PlatformConfig {
   excludedAccessoryTypes?: AccessoryType[];
   /** Device labels, or free-text area names, to never expose regardless of type. */
   excludedDevices?: string[];
+  /** How many minutes HomeKit may be shown the last known state while
+   * Verisure can't be reached. */
+  maxStaleMinutes?: number;
   /** @deprecated replaced by cookies */
   token?: string;
 }
@@ -115,7 +118,9 @@ export interface PollResult {
 
 /** Duck-typed shape of errors thrown by the `verisure` transport package. */
 export interface VerisureError extends Error {
-  errors?: Array<{ message?: string; data?: { errorCode?: string; status?: number } }>;
+  errors?: Array<{ message?: string; data?: { errorCode?: string; errorMessage?: string; status?: number } }>;
+  /** Network error code, e.g. `ECONNREFUSED`. */
+  code?: string;
   isRateLimited?: boolean;
   response?: { status?: number; data?: unknown };
 }
